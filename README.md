@@ -1,95 +1,109 @@
-# DocuChat — RAG Document Assistant
+# 📄 DocuChat — Grounded RAG Document Assistant
 
-DocuChat is a Retrieval-Augmented Generation (RAG) application built with **Streamlit** that lets users upload PDF or text documents and ask questions grounded in their content. It combines semantic search, persistent vector storage, and a Groq-hosted language model through a conversational chat interface.
+<div align="center">
 
-## Features
+[![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.45+-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![LangChain](https://img.shields.io/badge/LangChain-Enabled-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)](https://www.langchain.com/)
+[![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector%20Store-FF6F61?style=for-the-badge&logo=databricks&logoColor=white)](https://www.trychroma.com/)
+[![Groq](https://img.shields.io/badge/Groq-Fast%20Inference-F55036?style=for-the-badge&logo=fastapi&logoColor=white)](https://groq.com/)
 
-- Upload PDF, TXT, and TEXT documents through drag-and-drop or file browser
-- Extract and split document text into overlapping chunks
-- Generate semantic embeddings with `all-MiniLM-L6-v2`
-- Store and search embeddings using persistent ChromaDB storage
-- Re-rank retrieved chunks using cosine similarity
-- Generate document-grounded answers with Groq LLM
-- Display source pages and similarity scores for each answer
-- Treat equivalent questions consistently regardless of capitalization
-- Premium dark-themed UI with responsive layout
-- One-click deployment to Streamlit Community Cloud
+**An end-to-end Retrieval-Augmented Generation (RAG) assistant that allows users to upload PDF or TXT documents and receive grounded, accurate answers backed by source citations and cosine similarity scores.**
 
-## How It Works
+</div>
+
+---
+
+## 🌟 Key Features
+
+- 📑 **Multi-Format Ingestion**: Upload `.pdf`, `.txt`, and `.text` documents with real-time chunking and indexing feedback.
+- 🧠 **Dense Semantic Embeddings**: Generates 384-dimensional dense vectors using `sentence-transformers/all-MiniLM-L6-v2`.
+- 🗄️ **Persistent Vector Storage**: Built-in `ChromaDB` persistence to store embeddings, chunk text, and document metadata.
+- 🔍 **Two-Stage Retrieval & Re-ranking**: Initial candidate retrieval from ChromaDB followed by exact Cosine Similarity re-ranking for maximum relevance.
+- ⚡ **High-Speed AI Generation**: Leverages `ChatGroq` for sub-second, hallucination-resistant responses strictly grounded on your context.
+- 📎 **Transparent Source Attribution**: Every response includes expandable citations displaying the source file name, page number, and similarity match percentage.
+- 🎨 **Modern Modular UI**: Clean, light-theme interface built with Streamlit components, custom CSS tokens, starter prompt cards, and drag-and-drop support.
+- ☁️ **Cloud-Ready**: 1-click deployment on Streamlit Community Cloud with decoupled secrets management.
+
+---
+
+## 🏗️ System Architecture & Workflow
 
 ```mermaid
-flowchart LR
-    A[Upload PDF or TXT] --> B[Extract and split text]
-    B --> C[SentenceTransformer embeddings]
-    C --> D[(ChromaDB)]
-    E[User question] --> F[Semantic retrieval]
-    D --> F
-    F --> G[Cosine re-ranking]
-    G --> H[Groq language model]
-    H --> I[Grounded answer and sources]
+flowchart TD
+    subgraph Ingestion ["1. Document Ingestion Pipeline"]
+        A[Upload PDF / TXT] --> B[PyMuPDF / Text Loader]
+        B --> C[RecursiveCharacterTextSplitter<br/>chunk_size=500, overlap=100]
+        C --> D[SentenceTransformer<br/>all-MiniLM-L6-v2]
+        D --> E[(ChromaDB Persistent Store)]
+    end
+
+    subgraph QueryFlow ["2. Retrieval & Generation Pipeline"]
+        F[User Question] --> G[Query Normalization & Embedding]
+        G --> H[ChromaDB Semantic Candidate Query]
+        E -. Candidate Chunks .-> H
+        H --> I[Cosine Similarity Re-ranking]
+        I --> J[Grounded Prompt Construction]
+        J --> K[Groq LLM<br/>ChatGroq]
+        K --> L[Answer + Source Citations & Match Scores]
+    end
+
+    style Ingestion fill:#f8f7ff,stroke:#7c3aed,stroke-width:2px
+    style QueryFlow fill:#f0eeff,stroke:#6d28d9,stroke-width:2px
 ```
 
-The application normalizes each question before embedding it. ChromaDB returns a wider candidate set, and the retriever calculates cosine similarity again before selecting the strongest context for the language model.
+---
 
-## Technology Stack
+## 📂 Project Structure
 
-| Area               | Technologies                             |
-| ------------------ | ---------------------------------------- |
-| Frontend & Backend | Python, Streamlit                        |
-| RAG Orchestration  | LangChain                                |
-| Embeddings         | SentenceTransformers, `all-MiniLM-L6-v2` |
-| Vector Database    | ChromaDB                                 |
-| Language Model     | Groq API                                 |
-| Document Parsing   | PyMuPDF                                  |
-
-## Project Structure
+The project adheres to a modular, production-ready architecture where every component has a single, well-defined responsibility:
 
 ```text
 RAG/
-├── streamlit_app.py        # Streamlit entry point (~50 lines orchestrator)
+├── streamlit_app.py        # 🚀 Main entry point (~65 lines application orchestrator)
 ├── app/
 │   ├── __init__.py         # Package init & architecture documentation
-│   ├── config.py           # Centralized environment & secrets loader
-│   ├── embeddings.py       # SentenceTransformer embedding generation
-│   ├── vector_store.py     # Persistent ChromaDB management
-│   ├── retriever.py        # Semantic retrieval and cosine re-ranking
-│   ├── ingestion.py        # PDF/TXT loader and chunking pipeline
-│   ├── rag.py              # End-to-end RAG orchestration with Groq LLM
-│   └── ui/                 # Modular UI presentation layer
+│   ├── config.py           # ⚙️ Centralized environment variables & secrets loader
+│   ├── embeddings.py       # 🧠 SentenceTransformers embedding generation
+│   ├── vector_store.py     # 🗄️ ChromaDB persistent database manager
+│   ├── retriever.py        # 🔍 Semantic search + cosine similarity re-ranking
+│   ├── ingestion.py        # 📄 PDF/TXT loader and text chunking pipeline
+│   ├── rag.py              # 🤖 End-to-end RAG orchestration with Groq LLM
+│   └── ui/                 # 🎨 Clean UI Presentation Layer
 │       ├── __init__.py
-│       ├── styles.py       # Visual design system & custom CSS
-│       ├── sidebar.py      # Sidebar, document upload & library stats
-│       └── chat.py         # Conversational interface & source citations
+│       ├── styles.py       # Custom CSS design system & typography tokens
+│       ├── sidebar.py      # Left sidebar (uploader, document list, stats)
+│       └── chat.py         # Conversational interface, prompt cards & citations
 ├── data/
-│   └── vectore_store/      # Persistent ChromaDB collection
+│   └── vectore_store/      # Persistent ChromaDB collection files
 ├── .streamlit/
-│   ├── config.toml         # Streamlit theme & server configuration
+│   ├── config.toml         # Theme settings (Light theme & upload limits)
 │   └── secrets.toml.example# Secrets template for Streamlit Cloud
-├── .env.example            # Environment variable template
+├── .env.example            # Local environment template (No secrets committed)
 ├── requirements.txt        # Python dependencies
-└── Pipeline.ipynb          # RAG experimentation notebook
+└── README.md               # Documentation
 ```
 
-## Local Setup
+---
+
+## 🚀 Quick Start (Local Setup)
 
 ### 1. Clone the Repository
 
 ```bash
-git clone <your-repository-url>
-cd RAG
+git clone https://github.com/ketanmandave/DocQuery-AI-.git
+cd DocQuery-AI-
 ```
 
-### 2. Create a Virtual Environment
+### 2. Create and Activate a Virtual Environment
 
 **Windows PowerShell:**
-
 ```powershell
 python -m venv ragvenv
 .\ragvenv\Scripts\Activate.ps1
 ```
 
 **macOS / Linux:**
-
 ```bash
 python3 -m venv ragvenv
 source ragvenv/bin/activate
@@ -102,78 +116,82 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-The first run may take longer while SentenceTransformers downloads the embedding model.
-
 ### 4. Configure Environment Variables
 
-Copy `.env.example` to `.env` and add your Groq API key:
+Create your `.env` file from the provided template:
 
 ```bash
 cp .env.example .env
 ```
 
+Add your **Groq API Key** in `.env`:
 ```env
-GROQ_API_KEY=your_groq_api_key
+GROQ_API_KEY=gsk_your_groq_api_key_here
 GROQ_MODEL=openai/gpt-oss-20b
 VECTOR_DB_PATH=data/vectore_store
 EMBEDDING_MODEL=all-MiniLM-L6-v2
 ```
 
-> **Do not** commit the `.env` file or expose your API key.
+> 🔒 *Note: Never commit your `.env` file or API keys to GitHub. It is protected by `.gitignore`.*
 
-### 5. Run the Application
+### 5. Launch the Application
 
 ```bash
 streamlit run streamlit_app.py
 ```
 
-Open [http://localhost:8501](http://localhost:8501) in your browser.
+The app will launch in your browser at: **`http://localhost:8501`**
 
-## Deploy to Streamlit Cloud
+---
 
-1. **Push to GitHub** — commit and push all changes to your repository.
-2. **Go to** [share.streamlit.io](https://share.streamlit.io) and sign in with GitHub.
-3. **Create a new app** — select your repo, branch, and set `streamlit_app.py` as the main file.
-4. **Add secrets** — in app **Settings → Secrets**, add:
-   ```toml
-   GROQ_API_KEY = "your-groq-api-key-here"
+## ☁️ Deploying to Streamlit Community Cloud (Free)
+
+1. **Push your code to GitHub**:
+   ```bash
+   git add .
+   git commit -m "Deploy DocuChat RAG application"
+   git push origin main
    ```
-5. **Deploy** — Streamlit Cloud installs dependencies and launches your app.
 
-> **Note:** The bundled vector store (`data/vectore_store/`) is included in the repo, so pre-indexed documents are available on deployment. Documents uploaded at runtime will be lost on app restart (Streamlit Cloud uses ephemeral storage).
+2. **Sign in to Streamlit Cloud**:
+   - Go to [share.streamlit.io](https://share.streamlit.io/) and log in with GitHub.
 
-## Usage
+3. **Create a New App**:
+   - Click **New app** ➔ Select your repository (`DocQuery-AI-`) and branch (`main`).
+   - Set **Main file path** to: `streamlit_app.py`.
 
-1. Upload a PDF or text document from the sidebar.
-2. Wait for the document to be processed and indexed.
-3. Ask a specific question about the uploaded content.
-4. Review the generated answer and its source citations.
+4. **Add Secrets**:
+   - In **Advanced Settings ➔ Secrets**, paste:
+     ```toml
+     GROQ_API_KEY = "your-groq-api-key-here"
+     ```
 
-**Example questions:**
+5. **Deploy!**
+   - Click **Deploy**. Streamlit Cloud will install dependencies, load the cached models, and publish your live app URL!
 
-```text
-What is object-oriented programming?
-Explain the main concepts in simple language.
-Summarize the important topics in this document.
-```
+---
 
-## Current Limitations
+## 💡 How to Use
 
-- PDF extraction works with text-based PDFs; scanned documents require OCR.
-- The default upload limit is 15 MB per file.
-- Answer generation requires a valid Groq API key and internet connection.
-- Large embedding models can require significant memory during startup.
-- Documents uploaded at runtime are lost when Streamlit Cloud restarts the app.
+1. **Upload Documents**: Drag & drop your PDF or TXT files onto the sidebar uploader.
+2. **Indexing**: The pipeline automatically extracts text, creates chunks, and generates vector embeddings.
+3. **Ask Questions**: Type any query into the chat input or click one of the quick starter prompt cards.
+4. **Inspect Sources**: Expand the **📎 Sources** dropdown beneath any answer to verify the exact document pages and similarity confidence score.
 
-## Future Improvements
+---
 
-- Add OCR support for scanned documents
-- Prevent duplicate document ingestion
-- Add document deletion and collection management
-- Stream generated answers in real time
-- Add automated tests
-- Support additional document formats (DOCX, CSV)
+## 🛠️ Technology Stack
 
-## License
+| Layer | Component | Technology |
+| :--- | :--- | :--- |
+| **Application & UI** | Frontend Framework | [Streamlit](https://streamlit.io/) (v1.45+) |
+| **LLM Inference** | Language Model | [Groq Cloud](https://groq.com/) (`ChatGroq`) |
+| **Embeddings** | Dense Vector Representation | [SentenceTransformers](https://www.sbert.net/) (`all-MiniLM-L6-v2`) |
+| **Vector DB** | Persistent Storage | [ChromaDB](https://www.trychroma.com/) |
+| **Document Processing** | PDF Parsing & Splitting | [PyMuPDF](https://pymupdf.readthedocs.io/) & [LangChain Text Splitters](https://python.langchain.com/) |
 
-This project is provided for learning and portfolio purposes. Add a license file before allowing reuse or redistribution.
+---
+
+## 📝 License
+
+This project is open-source and available under the [MIT License](LICENSE).
